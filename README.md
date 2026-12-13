@@ -2,7 +2,7 @@
 
 Static celebration webpage builder using React, TypeScript, Three.js, and Vite.
 
-Themes and recipient presets are resolved at build time via Vite aliases (`@active-theme` and `@active-config`), so only the selected theme is included in `dist/`.
+When `VITE_THEME` is not set, the app opens the **Showcase Hub** to browse events, preview themes, and configure presets. When `VITE_THEME` is set (via `.env` or CLI), Vite resolves `@active-theme` and `@active-config` at build time so **only** the selected theme is bundled into `dist/`.
 
 ## Structure
 
@@ -14,6 +14,9 @@ Themes and recipient presets are resolved at build time via Vite aliases (`@acti
 ├── src/
 │   ├── config/presets/
 │   │   └── demo-showcase.ts    # Default sample preset
+│   ├── hub/
+│   │   ├── catalog.ts          # Event categories and theme registry for the Hub
+│   │   └── ShowcaseHub.tsx     # Event & theme browser + live demo previewer
 │   ├── shared/                 # Shared types, audio helpers, and UI components
 │   ├── themes/
 │   │   └── christmas-kids/     # 3D Christmas theme (Three.js / R3F)
@@ -29,14 +32,7 @@ Themes and recipient presets are resolved at build time via Vite aliases (`@acti
    npm install
    ```
 
-2. **Configure a recipient** *(optional — uses `demo-showcase` by default)*
-   Put the photo in `public/`, then run:
-   ```bash
-   npm run configure
-   ```
-   This writes `src/config/presets/<name>.ts` and sets `VITE_THEME` and `VITE_PRESET` in `.env`.
-
-3. **Run locally**
+2. **Browse Events & Theme Demos (Showcase Hub)**
    ```bash
    npm run dev
    ```
@@ -45,26 +41,47 @@ Themes and recipient presets are resolved at build time via Vite aliases (`@acti
    npm run dev -- --host
    ```
 
-4. **Build**
+3. **Configure a Recipient (Single-Theme Mode)**
+   Put the recipient's photo in `public/`, then run:
    ```bash
-   npm run build
+   npm run configure
    ```
-   Or override theme and preset directly:
-   ```bash
-   VITE_THEME=christmas-kids VITE_PRESET=demo-showcase npm run build
-   ```
+   This writes `src/config/presets/<name>.ts` and sets `VITE_THEME` and `VITE_PRESET` in `.env`.
 
-5. **Reset to defaults**
+4. **Build**
+   - Build the Showcase Hub (when `.env` / `VITE_THEME` is unset):
+     ```bash
+     npm run build
+     ```
+   - Build a single theme & preset directly:
+     ```bash
+     VITE_THEME=christmas-kids VITE_PRESET=demo-showcase npm run build
+     ```
+
+5. **Reset to Defaults**
    ```bash
    npm run reset    # Interactive: clears .env and prompts for presets/dist
    npm run clear    # Non-interactive: clears .env, custom presets, and dist/
    ```
 
-## Adding a Theme
+## Adding a New Theme
 
-1. Create `src/themes/<theme-name>/index.tsx` exporting a default React component accepting `{ config: CelebrationConfig }`.
-2. Shared types and helpers are in `src/shared/`.
-3. Build with `VITE_THEME=<theme-name> npm run build` or select it in `npm run configure`.
+1. **Create the theme entry**: Add `src/themes/<theme-name>/index.tsx` exporting a default React component accepting `{ config: CelebrationConfig }`.
+2. **Reuse shared modules**: Import types, audio, and UI helpers from `src/shared/` (`celebration.ts`, `sound.ts`, `SantaLetterEnvelope.tsx`, `GiftUnwrapCards.tsx`).
+3. **Register in [src/hub/catalog.ts](./src/hub/catalog.ts)**:
+   - *(Optional)* Add a new category ID to `EventCategoryId` and `EVENT_CATEGORIES` if it is for a new event type.
+   - Add an entry to `THEME_CATALOG`:
+     ```ts
+     {
+       id: '<theme-name>',
+       name: 'Display Name',
+       summary: 'Short description of the theme.',
+       events: ['kids-birthday'],
+       accent: 'linear-gradient(135deg, #db2777, #f59e0b)',
+       loader: () => import('../themes/<theme-name>/index'),
+     }
+     ```
+4. **Use & build**: The new theme automatically appears in both `ShowcaseHub` and `npm run configure`, or can be built directly via `VITE_THEME=<theme-name> npm run build`.
 
 ## Deploy
 
