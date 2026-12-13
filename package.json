@@ -1,7 +1,8 @@
 {
-  "name": "christmas-birthday-wisher",
+  "name": "wishcrate",
   "private": true,
   "version": "1.0.0",
+  "license": "GPL-3.0-or-later",
   "type": "module",
   "scripts": {
     "configure": "node scripts/configure.mjs",
